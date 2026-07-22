@@ -17,6 +17,20 @@ df = pd.read_csv(INPUT_FILE)
 
 print(f"Loaded {len(df)} records.\n")
 
+from openpyxl.utils import get_column_letter
+
+def autofit_columns(worksheet):
+    for column_cells in worksheet.columns:
+        length = max(
+            len(str(cell.value)) if cell.value is not None else 0
+            for cell in column_cells
+        )
+
+        column_letter = get_column_letter(column_cells[0].column)
+
+        # Add a little padding and cap the maximum width
+        worksheet.column_dimensions[column_letter].width = min(length + 2, 40)
+
 # ----------------------------
 # Drop unwanted columns
 # ----------------------------
@@ -26,6 +40,8 @@ if "Element ID" in df.columns:
     print("Dropped 'Element ID' column.\n")
 else:
     print("'Element ID' column not found — skipping drop.\n")
+
+
 
 # ----------------------------
 # Preview the data
@@ -70,19 +86,20 @@ else:
 # Export to Excel
 # ----------------------------
 
-print("\nCreating Excel workbook...")
-
 with pd.ExcelWriter(OUTPUT_FILE, engine="openpyxl") as writer:
 
-    # Full, unfiltered data — exactly as it came from the CSV
+    # All Data sheet
     df.to_excel(
         writer,
         sheet_name="All Data",
         index=False
     )
+
+    autofit_columns(writer.sheets["All Data"])
+
+    # Program sheets
     for program, program_df in program_groups.items():
 
-        # Excel sheet names cannot exceed 31 characters
         sheet_name = str(program)[:31]
 
         program_df.to_excel(
@@ -90,6 +107,8 @@ with pd.ExcelWriter(OUTPUT_FILE, engine="openpyxl") as writer:
             sheet_name=sheet_name,
             index=False
         )
+
+        autofit_columns(writer.sheets[sheet_name])
 
 print("\nDone!")
 print(f"Workbook saved to:\n{OUTPUT_FILE}")
